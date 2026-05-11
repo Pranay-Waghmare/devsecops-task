@@ -1,0 +1,45 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+
+  security-and-test:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Dependencies
+      run: |
+        pip install -r requirements.txt
+        pip install flake8 bandit
+
+    - name: Lint Check
+      run: flake8 app
+
+    - name: Security Scan
+      run: bandit -r app
+
+    - name: Build Docker Image
+      run: docker build -t devsecops-app .
+
+    - name: Trivy Scan
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: devsecops-app
+        format: table
+        exit-code: 1
+        severity: HIGH,CRITICAL
